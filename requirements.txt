@@ -1,0 +1,7 @@
+pyautogui==0.9.54
+opencv-python==4.9.0.80
+numpy==1.26.3
+Pillow==10.4.0
+keyboard==0.13.5
+PyGetWindow==0.0.9
+pyobjc-framework-Quartz; sys_platform == 'darwin'

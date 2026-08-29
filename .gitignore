@@ -1,0 +1,18 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# virtual environment
+.venv/
+
+# pyinstaller
+build/
+dist/
+*.manifest
+*.spec
+
+# E7SecretShopRefresh.py
+ShopRefreshHistory/
+ADBconfig.ini
+test/
