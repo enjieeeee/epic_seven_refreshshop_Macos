@@ -1,6 +1,6 @@
 #import built-in
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from PIL import ImageTk, Image
 import csv
 import os
@@ -302,17 +302,19 @@ class SecretShopRefresh:
 
     def shopRefreshLoop(self):
         
+        # Moving/resizing an elevated game window fails with "Access is denied" (error 5)
+        # from a non-elevated process; continue with the window's current size instead.
         try:
             if self.window.isMaximized or self.window.isMinimized:
                 self.window.restore()
+        except Exception as e:
+            print(f'[window] restore failed: {e}')
+        try:
             if not self.allow_move: self.window.moveTo(0, 0)
             self.window.resizeTo(906, 539)
         except Exception as e:
-            print(e)
-            self.loop_active = False
-            self.loop_finish = True
-            self.callback()
-            return
+            print(f'[window] could not move/resize window ({e}). Continuing with its current position/size; '
+                  'please set the game window to 906x539 manually.')
 
         #show mini display
         #generating mini image
@@ -997,25 +999,27 @@ class AutoRefreshGUI:
                                 font=('Helvetica',14),
                                 state=tk.DISABLED,
                                 command=self.startShopRefresh)
-        #check if recognize titles match with any window
-        if titles:
-            for t in titles:
-                if t in gw.getAllTitles():
-                    self.title_name = t
-                    titles_combo_box.set(self.title_name)
-                    if not self.lock_start_button:
-                        self.start_button.config(state=tk.NORMAL)
-                    break
-        #check for google play title
-        if not self.title_name:
-            google_play_title_pattern = re.compile(r"^(Epic Seven|에픽세븐) - \w+$", re.UNICODE)
-            for t in gw.getAllTitles():
-                if google_play_title_pattern.fullmatch(t):
-                    self.title_name = t
-                    titles_combo_box.set(self.title_name)
-                    if not self.lock_start_button:
-                        self.start_button.config(state=tk.NORMAL)
-                    break
+        google_play_title_pattern = re.compile(r"^(Epic Seven|에픽세븐) - \w+$", re.UNICODE)
+
+        def detectWindow():
+            current_titles = gw.getAllTitles()
+            found = next((t for t in titles if t in current_titles), None)
+            #check for google play title
+            if not found:
+                found = next((t for t in current_titles if google_play_title_pattern.fullmatch(t)), None)
+            if found:
+                self.title_name = found
+                titles_combo_box.set(found)
+                if not self.lock_start_button:
+                    self.start_button.config(state=tk.NORMAL)
+            return found
+
+        def onRescan():
+            if not detectWindow():
+                self.start_button.config(state=tk.DISABLED)
+                messagebox.showinfo('Not found', 'No game window found. Open the game and try again.')
+
+        detectWindow()
 
         #UI from top to down
         app_title.pack(pady=(15,0))
@@ -1023,6 +1027,7 @@ class AutoRefreshGUI:
         #Type in the window title of your emulator. For example, window title of this program is: SHOP AUTO REFRESH
         self.packMessage('Select emulator or type emulator\'s window title:')
         titles_combo_box.pack()
+        tk.Button(master=self.root, text='Refresh window list', command=onRescan).pack(pady=(5,0))
         #Step 2 Select item
         self.packMessage('Select item that you are looking for:')
         for index, item in enumerate(self.app_config.ALL_ITEMS):
