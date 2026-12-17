@@ -362,7 +362,10 @@ class SecretShopRefresh:
             #Loop through shop 
             while self.loop_active:
                 
-                self.window.resizeTo(906, 539)
+                try:
+                    self.window.resizeTo(906, 539)
+                except Exception:
+                    pass
                 
                 # screenshot = self.takeScreenshot()
                 # ss = cv2.cvtColor(screenshot, cv2.COLOR_BGR2RGB)
@@ -1152,7 +1155,21 @@ class AutoRefreshGUI:
         
         self.ssr.start()
 
+def relaunchAsAdmin():
+    # The game runs elevated on Windows; moving/resizing its window needs the same privilege.
+    import ctypes
+    try:
+        if ctypes.windll.shell32.IsUserAnAdmin():
+            return False
+        params = ' '.join(f'"{a}"' for a in sys.argv)
+        return ctypes.windll.shell32.ShellExecuteW(None, 'runas', sys.executable, params, None, 1) > 32
+    except Exception as e:
+        print(f'[admin] could not relaunch as administrator: {e}')
+        return False
+
 if __name__ == '__main__':
+    if IS_WIN and relaunchAsAdmin():
+        sys.exit(0)
     # Secret shop with GUI
     gui = AutoRefreshGUI()
     
